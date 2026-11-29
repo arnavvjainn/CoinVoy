@@ -271,7 +271,28 @@ The changes are:
 3. **Auth hardening:** refresh tokens, invite code, rate limits (R17, R20, R22).
 4. **Mobile app:** screens, Plaid Link, account picker, Face ID, banners (R9, R10, R14–R16, R18).
 5. **Deploy:** Koyeb, Atlas, the pinger (R23).
-6. **Go live:** switch to Plaid production on the Trial plan and link the real accounts.
+6. **Go live (after the proof of concept):** switch to Plaid production on the Trial plan and link the real accounts.
+   Blocked on concerns 8 and 9.
+
+#### Proof of concept (the v1 finish line)
+Steps 1–5 deliver a proof of concept on **Plaid Sandbox**. It is done when all of these work end to end against the deployed Koyeb backend,
+from a development build on the iOS Simulator (or my iPhone on a free 7-day install):
+1. Sign up with the invite code, log in, then unlock with Face ID on reopening (the Simulator's enrolled-face option).
+2. Link a Sandbox non-OAuth test bank (for example "First Platypus Bank", `user_good` / `pass_good`) through Plaid Link.
+   Use a Sandbox custom user, or `/sandbox/transactions/create`, to seed transactions with today's dates, including:
+   - a pending charge that later posts;
+   - a refund;
+   - a credit card payment;
+   - an e-Transfer and an ATM withdrawal;
+   - a transfer between two linked accounts;
+   - a USD account.
+3. The home screen shows correct Today, Week-to-date and Month-to-date totals per currency for those transactions (R1–R7, R3a).
+4. The account picker narrows the totals, and the choice survives an app reinstall.
+5. `/sandbox/item/reset_login` puts the Item into `ITEM_LOGIN_REQUIRED`. The reconnect banner appears,
+   and update mode fixes it without using a new Item.
+6. Linking the same Sandbox bank account a second time is refused.
+
+R11's Canada and US setting stays on, but Canadian coverage is unverified until step 6 (concern 9).
 
 ### Test plan
 | Case | Expectation |
@@ -345,10 +366,17 @@ The changes are:
 7. **Koyeb keep-alive is unverified against Koyeb's terms.** Pinging a free instance to stop it scaling to zero may break Koyeb's fair-use terms.
    I haven't checked them. If it's not allowed, the options are a cold start after an idle hour (R14 and R16 hide it behind cached totals)
    or Koyeb's smallest paid instance. Owner: engineering.
-8. **"Free" probably doesn't cover running the app on an iPhone long term.** Plaid's SDK needs an EAS development build, not Expo Go.
-   Installing on a physical iPhone with a free Apple ID expires after 7 days. A stable install needs the Apple Developer Program
-   (US$99 a year), which conflicts with the free, low-cost hosting stance in the intent. I believe these Apple terms are current
-   but haven't re-checked them. Plaid's OAuth banks may also need a universal-link redirect, which needs the paid account. Owner: product (Arnav).
+8. **"Free" probably doesn't cover running the app on an iPhone long term (decided: deferred past the proof of concept).**
+   Plaid's SDK needs an EAS development build, not Expo Go. Installing on a physical iPhone with a free Apple ID expires after 7 days.
+   A stable install needs the Apple Developer Program (US$99 a year). I believe these Apple terms are current but haven't re-checked them.
+   Plaid's OAuth banks may also need a universal-link redirect, which needs the paid account.
+   Decision: v1's goal is a **proof of concept that works end to end on Plaid Sandbox data** (see "Proof of concept" under the delivery plan).
+   That needs no Apple Developer account:
+   - The iOS Simulator runs development builds with no Apple account.
+   - A free Apple ID can install on my phone for 7 days at a time.
+   - Sandbox's non-OAuth test banks need no redirect.
+
+   Revisit before going live with real accounts. Owner: product (Arnav).
 9. **Canadian coverage is unconfirmed.** That Scotiabank and Amex Canada work through Plaid on the Trial plan is assumed, not tested.
    The Trial plan terms come from search summaries; Plaid's help pages blocked direct reading.
    Confirm both institutions in Sandbox and in the Trial dashboard before step 6 of the delivery plan.
